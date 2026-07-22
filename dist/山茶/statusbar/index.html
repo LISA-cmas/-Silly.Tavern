@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 13px;
+  color: #e0d5c8;
+  background: transparent;
+  width: 100%;
+  aspect-ratio: 4/3;
+  overflow: hidden;
+}
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: linear-gradient(135deg, #1a1410 0%, #2d1f18 50%, #1e1612 100%);
+  border-radius: 8px;
+  border: 1px solid #3d2d22;
+}
+.tab-bar {
+  display: flex;
+  border-bottom: 1px solid #3d2d22;
+  background: rgba(0,0,0,0.3);
+  flex-shrink: 0;
+}
+.tab-btn {
+  flex: 1;
+  padding: 8px 0;
+  text-align: center;
+  cursor: pointer;
+  color: #8a7d72;
+  font-size: 12px;
+  border: none;
+  background: transparent;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+}
+.tab-btn.active {
+  color: #e0c9a8;
+  border-bottom-color: #c9a87c;
+}
+.tab-content {
+  flex: 1;
+  padding: 10px 12px;
+  overflow-y: auto;
+  display: none;
+}
+.tab-content.active { display: block; }
+.section-title {
+  font-size: 11px;
+  color: #c9a87c;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  margin-bottom: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #3d2d22;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 0;
+  font-size: 13px;
+}
+.row .label { color: #8a7d72; font-size: 12px; }
+.row .value { color: #e0d5c8; font-weight: 500; }
+.row .value.danger { color: #d4846b; }
+.row .value.good { color: #8ab87a; }
+.row .value.warn { color: #c9a87c; }
+.chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.chip.normal { background: #3d5a3d; color: #8ab87a; }
+.chip.discipline { background: #5a3d3d; color: #d4846b; }
+.chip.aftercare { background: #3d4d5a; color: #8ab8d4; }
+.chip.pending { background: #3d3d3d; color: #8a7d72; }
+.chip.perfect { background: #3d5a3d; color: #8ab87a; }
+.chip.flawed { background: #5a4d3d; color: #c9a87c; }
+.chip.failed { background: #5a3d3d; color: #d4846b; }
+.score-bar {
+  height: 6px;
+  background: #3d2d22;
+  border-radius: 3px;
+  margin-top: 4px;
+  overflow: hidden;
+}
+.score-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.5s ease;
+}
+.score-low { background: linear-gradient(90deg, #8b3a3a, #c94a4a); }
+.score-mid { background: linear-gradient(90deg, #8b7a3a, #c9a84a); }
+.score-high { background: linear-gradient(90deg, #3a8b4a, #4ac97a); }
+.injury-item {
+  background: rgba(212,132,107,0.1);
+  border-left: 2px solid #d4846b;
+  padding: 4px 8px;
+  margin: 4px 0;
+  border-radius: 0 4px 4px 0;
+  font-size: 12px;
+}
+.injury-item .part { color: #d4846b; font-weight: 600; }
+.injury-item .desc { color: #c0a898; margin: 2px 0; }
+.injury-item .effect { color: #8a7d72; font-size: 11px; font-style: italic; }
+.task-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 0;
+  font-size: 12px;
+}
+.task-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.task-dot.done { background: #8ab87a; }
+.task-dot.undone { background: #5a3d3d; }
+.xp-tag {
+  display: inline-block;
+  padding: 1px 6px;
+  margin: 2px;
+  background: rgba(201,168,124,0.15);
+  border-radius: 3px;
+  font-size: 11px;
+  color: #c9a87c;
+}
+.empty-state {
+  color: #5a4d42;
+  font-size: 12px;
+  font-style: italic;
+  text-align: center;
+  padding: 16px 0;
+}
+.footer {
+  padding: 6px 12px;
+  border-top: 1px solid #3d2d22;
+  font-size: 10px;
+  color: #5a4d42;
+  text-align: right;
+  flex-shrink: 0;
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="tab-bar">
+    <button class="tab-btn active" data-tab="time">时间</button>
+    <button class="tab-btn" data-tab="status">状态</button>
+    <button class="tab-btn" data-tab="body">身体</button>
+    <button class="tab-btn" data-tab="tasks">任务</button>
+    <button class="tab-btn" data-tab="xp">XP</button>
+  </div>
+  <div class="tab-content active" id="tab-time"></div>
+  <div class="tab-content" id="tab-status"></div>
+  <div class="tab-content" id="tab-body"></div>
+  <div class="tab-content" id="tab-tasks"></div>
+  <div class="tab-content" id="tab-xp"></div>
+  <div class="footer">山茶 v1.0</div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  var _ = window._;
+  var Mvu = null;
+  var state = {};
+
+  function g(path, d) {
+    try { var v = _.get(state, path); return (v === undefined || v === null || v === '') ? d : v; }
+    catch(e) { return d; }
+  }
+
+  function scoreColor(v) {
+    if (v >= 70) return 'score-high';
+    if (v >= 40) return 'score-mid';
+    return 'score-low';
+  }
+
+  function modeChip(mode) {
+    switch(mode) {
+      case 'discipline': return '<span class="chip discipline">惩戒中</span>';
+      case 'aftercare': return '<span class="chip aftercare">安抚中</span>';
+      default: return '<span class="chip normal">日常</span>';
+    }
+  }
+
+  function taskChip(status) {
+    switch(status) {
+      case '完美': return '<span class="chip perfect">完美</span>';
+      case '瑕疵': return '<span class="chip flawed">瑕疵</span>';
+      case '未完成': return '<span class="chip failed">未完成</span>';
+      default: return '<span class="chip pending">待检视</span>';
+    }
+  }
+
+  function renderTime() {
+    var t = g('时间系统', {});
+    var html = '';
+    html += '<div class="section-title">当前时间</div>';
+    html += '<div class="row"><span class="label">时间段</span><span class="value">' + (t.当前时间段 || '—') + '</span></div>';
+    html += '<div class="row"><span class="label">日期</span><span class="value">' + (t.日期 || '—') + '</span></div>';
+    html += '<div class="row"><span class="label">星期</span><span class="value">' + (t.星期 || '—') + '</span></div>';
+    document.getElementById('tab-time').innerHTML = html;
+  }
+
+  function renderStatus() {
+    var rel = g('关系状态', {});
+    var score = rel.服从评分 || 50;
+    var html = '';
+    html += '<div class="section-title">关系状态</div>';
+    html += '<div class="row"><span class="label">场景模式</span>' + modeChip(rel.当前场景模式) + '</div>';
+    html += '<div class="row"><span class="label">服从评分</span><span class="value">' + score + '</span></div>';
+    html += '<div class="score-bar"><div class="score-fill ' + scoreColor(score) + '" style="width:' + score + '%"></div></div>';
+    html += '<div class="row"><span class="label">昵称档位</span><span class="value">' + (rel.昵称档位 || '—') + '</span></div>';
+    document.getElementById('tab-status').innerHTML = html;
+  }
+
+  function renderBody() {
+    var injuries = g('角色档案.身体状态.受伤部位', []);
+    var overall = g('角色档案.身体状态.整体状态', '正常');
+    var html = '';
+    html += '<div class="section-title">身体状态</div>';
+    var oc = overall === '正常' ? 'good' : (overall === '恢复中' ? 'warn' : 'danger');
+    html += '<div class="row"><span class="label">整体状态</span><span class="value ' + oc + '">' + overall + '</span></div>';
+    html += '<div class="section-title" style="margin-top:10px">受伤部位</div>';
+    if (!injuries || injuries.length === 0) {
+      html += '<div class="empty-state">无受伤记录</div>';
+    } else {
+      for (var i = 0; i < injuries.length; i++) {
+        var inj = injuries[i];
+        html += '<div class="injury-item">';
+        html += '<div class="part">' + (inj.部位 || '—') + '</div>';
+        html += '<div class="desc">' + (inj.伤势描述 || '—') + '</div>';
+        if (inj.影响行动) html += '<div class="effect">影响: ' + inj.影响行动 + '</div>';
+        html += '</div>';
+      }
+    }
+    document.getElementById('tab-body').innerHTML = html;
+  }
+
+  function renderTasks() {
+    var dt = g('每日任务', {});
+    var rituals = dt.固定仪式 || [];
+    var random = dt.随机指令 || [];
+    var violations = dt.违规记录 || [];
+    var html = '';
+    html += '<div class="section-title">固定仪式</div>';
+    for (var i = 0; i < rituals.length; i++) {
+      var r = rituals[i];
+      var dotClass = r.完成 ? 'done' : 'undone';
+      html += '<div class="task-item"><span class="task-dot ' + dotClass + '"></span>' + (r.名称 || '—') + '</div>';
+    }
+    html += '<div class="section-title" style="margin-top:10px">随机指令</div>';
+    if (!random || random.length === 0) {
+      html += '<div class="empty-state">今日无随机指令</div>';
+    } else {
+      for (var j = 0; j < random.length; j++) {
+        var rd = random[j];
+        html += '<div class="task-item"><span>' + (rd.类型 || '—') + '</span>' + taskChip(rd.完成状态) + '</div>';
+        if (rd.林婉检视结果) {
+          html += '<div style="font-size:11px;color:#8a7d72;padding-left:14px">→ ' + rd.林婉检视结果 + '</div>';
+        }
+      }
+    }
+    if (violations && violations.length > 0) {
+      html += '<div class="section-title" style="margin-top:10px;color:#d4846b">今日违规</div>';
+      for (var k = 0; k < violations.length; k++) {
+        var v = violations[k];
+        html += '<div style="font-size:12px;color:#d4846b;padding:2px 0">' + (v.违规内容 || '—') + ' → ' + (v.后果 || '—') + '</div>';
+      }
+    }
+    document.getElementById('tab-tasks').innerHTML = html;
+  }
+
+  function renderXP() {
+    var xp = g('角色档案.XP档案', {});
+    var html = '';
+    html += '<div class="section-title">敏感部位</div>';
+    html += '<div>';
+    var sens = xp.敏感部位 || [];
+    if (sens.length === 0) html += '<span class="empty-state">待探索</span>';
+    else for (var i = 0; i < sens.length; i++) html += '<span class="xp-tag">' + sens[i] + '</span>';
+    html += '</div>';
+    html += '<div class="section-title" style="margin-top:10px">接受手段</div>';
+    html += '<div>';
+    var acc = xp.接受手段 || [];
+    if (acc.length === 0) html += '<span class="empty-state">待建档</span>';
+    else for (var j = 0; j < acc.length; j++) html += '<span class="xp-tag">' + acc[j] + '</span>';
+    html += '</div>';
+    html += '<div class="section-title" style="margin-top:10px">恐惧源</div>';
+    html += '<div>';
+    var fears = xp.恐惧源 || [];
+    if (fears.length === 0) html += '<span class="empty-state">待建档</span>';
+    else for (var k = 0; k < fears.length; k++) html += '<span class="xp-tag" style="background:rgba(212,132,107,0.15);color:#d4846b">' + fears[k] + '</span>';
+    html += '</div>';
+    html += '<div class="section-title" style="margin-top:10px">硬边界</div>';
+    html += '<div>';
+    var hard = xp.硬边界 || [];
+    if (hard.length === 0) html += '<span class="empty-state">无硬边界记录</span>';
+    else for (var m = 0; m < hard.length; m++) html += '<span class="xp-tag" style="background:rgba(212,132,107,0.2);color:#d4846b">' + hard[m] + '</span>';
+    html += '</div>';
+    html += '<div class="section-title" style="margin-top:10px">受训历史（最近）</div>';
+    var hist = xp.受训历史 || [];
+    if (hist.length === 0) html += '<div class="empty-state">无记录</div>';
+    else {
+      var recent = hist.slice(-3);
+      for (var n = 0; n < recent.length; n++) {
+        var h = recent[n];
+        html += '<div style="font-size:11px;color:#8a7d72;padding:1px 0">' + (h.时间||'') + ' · ' + (h.手段||'') + ' → ' + (h.效果||'') + '</div>';
+      }
+    }
+    document.getElementById('tab-xp').innerHTML = html;
+  }
+
+  function refresh() {
+    try {
+      if (Mvu && Mvu.getMvuData) {
+        var data = Mvu.getMvuData({ type: 'message', message_id: 'latest' });
+        state = (data && data.stat_data) ? data.stat_data : {};
+      }
+      if (_.isEmpty(state)) {
+        var vars = (typeof getVariables === 'function') ? getVariables({ type: 'message', message_id: 'latest' }) : {};
+        state = vars.stat_data || vars;
+      }
+    } catch(e) { state = {}; }
+    renderTime();
+    renderStatus();
+    renderBody();
+    renderTasks();
+    renderXP();
+  }
+
+  function init() {
+    var tabs = document.querySelectorAll('.tab-btn');
+    tabs.forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        tabs.forEach(function(b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        var contents = document.querySelectorAll('.tab-content');
+        contents.forEach(function(c) { c.classList.remove('active'); });
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    try {
+      if (typeof waitGlobalInitialized === 'function') {
+        waitGlobalInitialized('Mvu').then(function(m) {
+          Mvu = m;
+          refresh();
+          if (typeof eventOn === 'function') {
+            eventOn('mag_variable_update_ended', function() { setTimeout(refresh, 300); });
+          }
+        });
+      } else {
+        refresh();
+      }
+    } catch(e) {
+      refresh();
+    }
+  }
+
+  $(function() { init(); });
+})();
+</script>
+</body>
+</html>
